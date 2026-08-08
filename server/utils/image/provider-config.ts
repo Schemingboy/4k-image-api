@@ -35,6 +35,7 @@ export type LocalSharpLanczos3SizeAdapterConfig = {
   maxWidth: number;
   maxHeight: number;
   maxPixels?: number;
+  maxUpscaleFactor?: number;
   fit?: "contain" | "cover" | "fill" | "inside" | "outside";
 };
 
@@ -314,6 +315,10 @@ const parseLocalSharpLanczos3SizeAdapterConfig = (
   maxWidth: getRequiredNumber(value.maxWidth, "maxWidth"),
   maxHeight: getRequiredNumber(value.maxHeight, "maxHeight"),
   maxPixels: getOptionalNumber(value.maxPixels, "maxPixels"),
+  maxUpscaleFactor: getOptionalNumber(
+    value.maxUpscaleFactor,
+    "maxUpscaleFactor",
+  ),
   fit: getOptionalSharpFit(value.fit, "fit"),
 });
 

@@ -10,3 +10,7 @@ dist
 benchmark-output/
 .codegraph
 image-providers.config.json
+image-providers.config.docker.json
+.bak-*/
+codex-dev-server.log
+codex-dev-server.err.log

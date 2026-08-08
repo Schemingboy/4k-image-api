@@ -32,6 +32,7 @@ When implementing or changing image size adapters, keep `processInput` and `proc
 - If both requested dimensions cannot be satisfied, return the largest achievable image instead of failing, because generation cost has already been spent.
 - If a cloud upscaler requires shrinking the generated image before upload, shrink proportionally to the largest size accepted by that upscaler and configuration. Do not shrink to `requestedSize / upscaleFactor` when that would damage the source image more than necessary.
 - Choose the upscale factor after considering the actual generated image size. Use the smallest factor that satisfies the client dimensions when possible; otherwise use the maximum supported factor and return the best achievable result.
+- **`maxUpscaleFactor` overrides all of the above.** When a size adapter config sets it, never upscale beyond that factor even if the client requested more — interpolation past ~2x adds file size, not detail. Returning a smaller-than-requested image is the intended behavior here, not a bug to fix. The local sharp adapter enforces this in `getProportionalResizeDimensions`.
 
 
 

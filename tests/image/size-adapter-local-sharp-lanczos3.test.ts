@@ -4,7 +4,7 @@ import { createLocalSharpLanczos3SizeAdapter } from "../../server/utils/image/pr
 import type { ImageInput, ImageOutput } from "../../server/utils/image.ts";
 
 describe("createLocalSharpLanczos3SizeAdapter", () => {
-  it("leaves requests and outputs unchanged when requested size is within max size", async () => {
+  it("converts untouched outputs to jpeg when requested size is within max size", async () => {
     const processor = createProcessor();
     const input = imageInput("512x512");
     const processedInput = await processor.processInput?.(input, context());
@@ -14,9 +14,12 @@ describe("createLocalSharpLanczos3SizeAdapter", () => {
       processedInput ?? input,
       context(),
     );
+    const metadata = await sharp(processedOutput!.images[0]!.bytes).metadata();
 
     expect(processedInput).toBe(input);
-    expect(processedOutput).toBe(output);
+    expect(processedOutput?.images[0]?.mimeType).toBe("image/jpeg");
+    expect(metadata.width).toBe(512);
+    expect(metadata.height).toBe(512);
   });
 
   it("adapts oversized requests and upscales the output back to requested size", async () => {
@@ -43,7 +46,7 @@ describe("createLocalSharpLanczos3SizeAdapter", () => {
     expect(input?.size).toBe("1024x512");
     expect(metadata.width).toBe(2048);
     expect(metadata.height).toBe(1024);
-    expect(output?.images[0]?.mimeType).toBe("image/png");
+    expect(output?.images[0]?.mimeType).toBe("image/jpeg");
   });
 
   it("upscales from actual output dimensions without distorting aspect ratio", async () => {
@@ -109,6 +112,39 @@ describe("createLocalSharpLanczos3SizeAdapter", () => {
     await expectAdaptedSize(processor, "4096x1024", "1920x480");
     await expectAdaptedSize(processor, "1024x4096", "480x1920");
     await expectAdaptedSize(processor, "3000x1700", "1912x1083");
+  });
+
+  it("caps upscaling at maxUpscaleFactor", async () => {
+    const processor = createProcessor({
+      maxWidth: 3840,
+      maxHeight: 3840,
+      maxUpscaleFactor: 2,
+    });
+    const input = imageInput("2160x3840");
+    const processedInput = await processor.processInput?.(input, context());
+    const output = await processor.processOutput?.(
+      imageOutput(await createPng(1536, 1024)),
+      processedInput ?? input,
+      context(),
+    );
+    const metadata = await sharp(output!.images[0]!.bytes).metadata();
+
+    expect(metadata.width).toBe(3072);
+    expect(metadata.height).toBe(2048);
+  });
+
+  it("leaves the output unscaled when maxUpscaleFactor allows no upscale", async () => {
+    const processor = createProcessor({ maxUpscaleFactor: 1 });
+    const input = imageInput("1024x1024");
+    const output = await processor.processOutput?.(
+      imageOutput(await createPng(512, 512)),
+      input,
+      context(),
+    );
+    const metadata = await sharp(output!.images[0]!.bytes).metadata();
+
+    expect(metadata.width).toBe(512);
+    expect(metadata.height).toBe(512);
   });
 });
 

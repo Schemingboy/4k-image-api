@@ -200,13 +200,16 @@ processor 用于在 provider 调用前后修改 `ImageInput` 和 `ImageOutput`�
 
 本地尺寸适配器。它会先判断用户请求的 `size` 是否超过配置的最大尺寸；如果超过，就把生成请求的 `size` 等比缩小到最大尺寸内。生成完成后，它会按 provider 实际返回图片的宽高，用 `sharp` 的 Lanczos3 kernel 等比放大，直到输出宽度和高度都不低于用户原始请求尺寸，不裁剪、不拉伸。
 
+配置 `maxUpscaleFactor` 后，放大倍数不会超过该值——此时输出可能小于用户请求的尺寸，这是预期行为。插值放大只增加像素不增加细节，超过约 2 倍后徒增文件体积。
+
 ```json
 {
   "id": "resize-local-4k",
   "type": "size-adapter:local:sharp-lanczos3",
   "maxWidth": 1920,
   "maxHeight": 1920,
-  "maxPixels": 2073600
+  "maxPixels": 2073600,
+  "maxUpscaleFactor": 2
 }
 ```
 
@@ -219,6 +222,7 @@ processor 用于在 provider 调用前后修改 `ImageInput` 和 `ImageOutput`�
 | `maxWidth` | 是 | 允许发送给生成 provider 的最大宽度 |
 | `maxHeight` | 是 | 允许发送给生成 provider 的最大高度 |
 | `maxPixels` | 否 | 允许发送给生成 provider 的最大像素数，例如 `1920 * 1080 = 2073600` |
+| `maxUpscaleFactor` | 否 | 输出阶段的最大放大倍数。不配置则不限制（放大到满足请求尺寸为止） |
 | `fit` | 否 | 兼容旧配置；当前输出固定按比例缩放，不使用该字段 |
 
 ### `size-adapter:aliyun:super-resolution`
